@@ -161,8 +161,7 @@
     byId('heroStaffCount').textContent = store.ranking.length;
     byId('teamTotal').textContent = total;
     byId('activeStaff').textContent = rows.length;
-    byId('reportingStaff').textContent = `${reporterIds.size}/${rows.length}`;
-    byId('reportingStaffNames').textContent = reporterNames.join(' · ') || 'Belum ada staf yang melapor hari ini.';
+    byId('reportingStaffNames').textContent = reporterNames.join(' · ') || 'Belum ada staff melapor hari ini';
     renderDistribution();
     renderVisits();
     renderRanking();

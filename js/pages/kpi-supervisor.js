@@ -73,14 +73,19 @@
   function render() {
     if (store.state.role !== 'supervisor') return;
     const allRows = rows();
-    const teamTarget = allRows.reduce((sum, row) => sum + row.target, 0);
-    const teamActual = allRows.reduce((sum, row) => sum + row.actual, 0);
-    const average = teamTarget ? percent(teamActual, teamTarget) : 0;
-    const allTarget = allRows.filter(row => statusFor(row).key === 'achieved').length;
-    const achieved = allRows.reduce((sum, row) => sum + row.items.filter(item => item.actual >= item.target).length, 0);
-    views.byId('kpiTeamSummary').innerHTML = `<article class="kpi-summary-card"><span>Rata-rata capaian tim</span><strong>${average}%</strong><small>${teamActual} dari ${teamTarget} NOA</small><div class="progress"><span style="width:${Math.min(100, average)}%"></span></div></article><article class="kpi-summary-card"><span>Staf capai semua target</span><strong>${allTarget} / ${allRows.length}</strong><small>Memenuhi 4 KPI bulan ini</small></article><article class="kpi-summary-card"><span>KPI tim tercapai</span><strong>${achieved} / ${allRows.length * definitions.length}</strong><small>BSI Agen, QRIS, EDC, dan New CIF</small></article>`;
+    const select = views.byId('kpiStatusFilter');
+    if (select) {
+      const names = allRows.map(row => `<option value="${utils.escapeHtml(row.id)}">${utils.escapeHtml(row.name)}</option>`).join('');
+      const html = `<option value="all">Semua staf</option>${names}`;
+      if (select.dataset.options !== html) {
+        select.innerHTML = html;
+        select.dataset.options = html;
+        if (!allRows.some(row => row.id === filters.status)) filters.status = 'all';
+        select.value = filters.status;
+      }
+    }
     const query = filters.search.trim().toLocaleLowerCase('id');
-    const visible = allRows.filter(row => (!query || row.name.toLocaleLowerCase('id').includes(query)) && (filters.status === 'all' || statusFor(row).key === filters.status));
+    const visible = allRows.filter(row => (!query || row.name.toLocaleLowerCase('id').includes(query)) && (filters.status === 'all' || row.id === filters.status));
     views.byId('supervisorKpiTable').innerHTML = visible.map(row => {
       const status = statusFor(row);
       return `<tr><td class="kpi-name"><strong>${utils.escapeHtml(row.name)}</strong><small>${row.actual} dari ${row.target} NOA</small></td>${row.items.map(item => `<td>${cell(item)}</td>`).join('')}<td>${cell({ actual: row.actual, target: row.target })}<span class="kpi-status ${status.key}">${status.label}</span></td><td><button type="button" class="kpi-detail-button" data-kpi-staff="${utils.escapeHtml(row.id)}">Detail</button></td></tr>`;

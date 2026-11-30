@@ -445,3 +445,6 @@ input,select,textarea{border-color:#dfe7e5;border-radius:14px;background:#fbfcfc
   .staff-kpi-card .staff-kpi-footer{font-size:8px}
   .staff-kpi-best{font-size:8px}
 }
+
+.hero-detail-button{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:99px;background:#e4f6f3;color:#126d65;font-size:12px;font-weight:750}
+.metric .reporting-names{display:block;margin:6px 0 0;color:var(--ink);font-size:15px;font-weight:700;line-height:1.5}

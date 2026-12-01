@@ -67,7 +67,7 @@
       const status = !item.actual ? { key: 'not-started', label: 'Belum mulai' } : achieved ? { key: 'achieved', label: 'Target tercapai' } : { key: 'attention', label: `${item.target - item.actual} NOA lagi` };
       const isBest = item.actual > 0 && percent(item.actual, item.target) === highestPercentage;
       const result = `<div class="staff-kpi-result"><strong class="staff-kpi-percent">${percent(item.actual, item.target)}%</strong><span class="kpi-status ${status.key}">${status.label}</span></div><div class="progress"><span style="width:${width(item.actual, item.target)}%"></span></div><div class="staff-kpi-footer"><small>Target: ${item.target} NOA</small><small>Tercapai: ${item.actual} NOA</small></div>`;
-      return `<article class="staff-kpi-card staff-kpi-${item.key}" data-kpi-product="${item.key}" role="button" tabindex="0" aria-label="Lihat detail closing ${item.name}"><span class="staff-kpi-icon">${productIcon(item.key)}</span><div class="staff-kpi-content"><div class="staff-kpi-card-head"><small class="staff-kpi-name">${item.name}</small>${isBest ? '<span class="staff-kpi-best">♛ Terbaik</span>' : ''}</div>${result}</div></article>`;
+      return `<article class="staff-kpi-card staff-kpi-${item.key}${isBest ? ' is-best' : ''}" data-kpi-product="${item.key}" role="button" tabindex="0" aria-label="Lihat detail closing ${item.name}"><span class="staff-kpi-icon">${productIcon(item.key)}</span><div class="staff-kpi-content"><div class="staff-kpi-card-head"><small class="staff-kpi-name">${item.name}</small>${isBest ? '<span class="staff-kpi-best">Tertinggi</span>' : ''}</div>${result}</div></article>`;
     }).join('');
   }
   function render() {

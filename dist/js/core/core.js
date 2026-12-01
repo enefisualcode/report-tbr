@@ -11,13 +11,13 @@
   ];
 
   const PAGE_META = {
-    dashboard: ['Dashboard Saya', 'Pantau aktivitas dan pencapaian hari ini.'],
-    closing: ['Input Closing', 'Catat pencapaian baru dengan cepat.'],
-    ranking: ['Ranking Tim', 'Lihat posisi closing seluruh anggota tim.'],
-    visits: ['Dokumentasi Kunjungan', 'Simpan catatan aktivitas lapangan.'],
-    history: ['Riwayat Laporan', 'Temukan kembali data closing Anda.'],
-    supervisor: ['Dashboard Supervisor', 'Pantau performa dan aktivitas seluruh tim.'],
-    admin: ['Admin Overview', 'Kelola user terdaftar dan role akses tim.']
+    dashboard: ['Dashboard saya', 'Aktivitas dan pencapaian Anda'],
+    closing: ['Input closing', 'Catat closing baru'],
+    ranking: ['Ranking tim', 'Posisi closing seluruh anggota tim'],
+    visits: ['Dokumentasi kunjungan', 'Catatan aktivitas lapangan'],
+    history: ['Riwayat laporan', 'Data closing Anda'],
+    supervisor: ['Dashboard supervisor', 'Performa dan aktivitas seluruh tim'],
+    admin: ['Admin overview', 'User terdaftar dan role akses tim']
   };
 
   const ICONS = {

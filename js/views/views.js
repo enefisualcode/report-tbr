@@ -14,7 +14,7 @@
   }
   function roleStatus() {
     const pending = store.profile?.requested_role === 'supervisor' && store.profile?.role !== 'supervisor';
-    const labels = { admin: 'Admin', supervisor: 'TBR Supervisor', staff: pending ? 'Supervisor · Menunggu persetujuan' : 'TBR Staff' };
+    const labels = { admin: 'Admin', supervisor: 'TBR Supervisor', staff: pending ? 'Supervisor · menunggu persetujuan' : 'TBR Staff' };
     return { pending, label: labels[store.profile?.role] || labels.staff };
   }
   function allowedPage(page) {
@@ -122,7 +122,7 @@
     const letter = (row.name || 'S').trim().charAt(0).toUpperCase() || 'S';
     const avatar = row.avatarUrl ? `<img src="${row.avatarUrl}" data-fallback="${escape(letter)}" alt="Foto profil ${escape(row.name)}" loading="lazy" decoding="async">` : `<span>${escape(letter)}</span>`;
     const staffId = row.userId || store.currentUser?.id || '';
-    return `<div class="list-row staff-detail-trigger" data-staff-detail="${escape(staffId)}" role="button" tabindex="0" aria-label="Lihat detail closing ${escape(row.name)}"><div class="rank-avatar" aria-label="Peringkat ${index + 1}">${avatar}</div><div class="list-body"><strong>${escape(row.name)}</strong><div class="progress"><span style="width:${max ? row.total / max * 100 : 0}%"></span></div></div><span class="rank-total">${row.total}</span><small class="rank-unit">closing</small></div>`;
+    return `<div class="list-row staff-detail-trigger" data-staff-detail="${escape(staffId)}" role="button" tabindex="0" aria-label="Lihat detail closing ${escape(row.name)}"><span class="rank-pos">${index + 1}</span><div class="rank-avatar">${avatar}</div><div class="list-body"><strong>${escape(row.name)}</strong><div class="progress"><span style="width:${max ? row.total / max * 100 : 0}%"></span></div></div><span class="rank-total">${row.total}</span><small class="rank-unit">closing</small></div>`;
   }
   function currentRankingRows() {
     if (store.state.rankingPeriod === 'monthly') return normalizedRanking();
@@ -137,15 +137,14 @@
     byId('leaderboard').innerHTML = rows.map((row, index) => rankingRow(row, index, max)).join('') || '<p class="empty">Belum ada data ranking pada periode ini.</p>';
   }
   function renderDistribution() {
-    const colors = ['#f4772f', '#f6ae3c', '#119b91', '#3f82c6', '#9761c8', '#99aaa5'];
     const selected = store.state.chartStaff === 'all' ? store.records : store.records.filter(row => row.userId === store.state.chartStaff);
     const totals = utils.productTotals(selected);
     const max = Math.max(1, ...totals.map(row => row.total));
     byId('barChart').classList.add('product-distribution');
-    byId('barChart').innerHTML = totals.map((row, index) => `<div class="product-distribution-row"><span>${escape(row.name)}</span><div class="product-distribution-track" style="min-width:100px;background:#edf2f1"><i style="display:block;height:100%;width:${row.total / max * 100}%;background:${colors[index % colors.length]};border-radius:0 7px 7px 0"></i></div><b>${row.total}</b></div>`).join('');
+    byId('barChart').innerHTML = totals.map((row, index) => `<div class="product-distribution-row"><span>${escape(row.name)}</span><div class="product-distribution-track"><i class="${row.total === max && row.total > 0 ? 'lead' : ''}" style="width:${row.total / max * 100}%"></i></div><b>${row.total}</b></div>`).join('');
   }
   function renderVisits() {
-    byId('visitGallery').innerHTML = store.visits.map(visit => `<div class="visit-card"><div class="visit-image">${visit.photo ? `<img class="zoomable-photo" src="${visit.photo}" alt="Dokumentasi kunjungan" loading="lazy" decoding="async">` : '⌖'}</div><div class="visit-card-content"><strong>${escape(store.state.role === 'supervisor' && visit.staffName ? visit.staffName : 'Dokumentasi kunjungan')}</strong><small>${escape(visit.date)}</small><p>${escape(visit.note)}</p></div>${visit.userId === store.currentUser?.id ? `<button class="visit-delete-button" type="button" data-delete-visit="${escape(visit.id)}" aria-label="Hapus dokumentasi tanggal ${escape(visit.date)}" title="Hapus dokumentasi">&times;</button>` : ''}</div>`).join('') || '<p class="empty">Belum ada dokumentasi.</p>';
+    byId('visitGallery').innerHTML = store.visits.map(visit => `<div class="visit-card"><div class="visit-image">${visit.photo ? `<img class="zoomable-photo" src="${visit.photo}" alt="Dokumentasi kunjungan" loading="lazy" decoding="async">` : 'Tanpa foto'}</div><div class="visit-card-content"><strong>${escape(store.state.role === 'supervisor' && visit.staffName ? visit.staffName : 'Dokumentasi kunjungan')}</strong><small>${escape(visit.date)}</small><p>${escape(visit.note)}</p></div>${visit.userId === store.currentUser?.id ? `<button class="visit-delete-button" type="button" data-delete-visit="${escape(visit.id)}" aria-label="Hapus dokumentasi tanggal ${escape(visit.date)}" title="Hapus dokumentasi">&times;</button>` : ''}</div>`).join('') || '<p class="empty">Belum ada dokumentasi.</p>';
   }
   function renderDashboardLists() {
     const rows = normalizedRanking();
@@ -153,7 +152,7 @@
     const total = rows.reduce((sum, row) => sum + row.total, 0);
     const reporterIds = new Set(store.records.filter(row => row.rawDate === utils.isoToday()).map(row => row.userId));
     const reporterNames = [...reporterIds].map(userId => store.ranking.find(row => row.userId === userId)?.name).filter(Boolean);
-    byId('recentList').innerHTML = store.records.slice(0, 4).map(row => `<div class="list-row"><span class="list-icon">✓</span><div class="list-body"><strong>${escape(row.product)}</strong><small>${escape(row.detail)} · ${escape(row.date)}</small></div><span class="pill">+${row.qty}</span></div>`).join('') || '<p class="empty">Belum ada aktivitas.</p>';
+    byId('recentList').innerHTML = store.records.slice(0, 4).map(row => `<div class="list-row"><span class="list-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><div class="list-body"><strong>${escape(row.product)}</strong><small>${escape(row.detail)} · ${escape(row.date)}</small></div><span class="list-qty">+${row.qty}</span></div>`).join('') || '<p class="empty">Belum ada aktivitas.</p>';
     byId('topList').innerHTML = rows.slice(0, 3).map((row, index) => rankingRow(row, index, max)).join('');
     byId('supervisorTop').innerHTML = rows.slice(0, 4).map((row, index) => rankingRow(row, index, max)).join('');
     byId('heroTotal').textContent = store.records.filter(row => row.userId === store.currentUser?.id).reduce((sum, row) => sum + row.qty, 0);
@@ -190,7 +189,7 @@
   function renderChart(targetId, staffId, colorIndex = 0) {
     const target = byId(targetId);
     if (!target) return;
-    const colors = ['#119b91', '#477ee8', '#8b62cf', '#e28b35', '#d65d8d', '#3993a5'];
+    const colors = ['#008f84'];
     if (targetId === 'supervisorStaffChart' && staffId === 'all') {
       target.classList.add('all-staff-charts');
       target.innerHTML = store.ranking.map((row, index) => `<article class="all-staff-chart-card"><div><strong>${escape(row.name)}</strong><small>${row.total} closing</small></div><div id="allStaffChart${index}" class="staff-chart staff-chart-mini"></div></article>`).join('') || '<p class="empty">Belum ada staff untuk ditampilkan.</p>';
@@ -212,9 +211,8 @@
     // Use direct line segments so each daily change stays visible instead of being softened by a spline curve.
     const linePath = points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ');
     const area = `${linePath} L ${points.at(-1).x} ${baseline} L ${points[0].x} ${baseline} Z`;
-    const gradientId = `${targetId}-gradient`;
     const xAxisClass = labels.length > 7 ? 'chart-x chart-x-many' : 'chart-x';
-    target.innerHTML = `<div class="chart-y"><span>${max}</span><span>${Math.round(max * .75)}</span><span>${Math.round(max * .5)}</span><span>${Math.round(max * .25)}</span><span>0</span></div><svg style="--chart-color:${colors[colorIndex % colors.length]}" viewBox="0 0 ${chartWidth} 170" preserveAspectRatio="none"><defs><linearGradient id="${gradientId}" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="${colors[colorIndex % colors.length]}" stop-opacity=".34"/><stop offset="100%" stop-color="${colors[colorIndex % colors.length]}" stop-opacity=".02"/></linearGradient></defs><path class="chart-area" d="${area}" fill="url(#${gradientId})"/><path class="chart-line" d="${linePath}"/></svg><div class="${xAxisClass}">${labels.map(label => `<span>${label}</span>`).join('')}</div>`;
+    target.innerHTML = `<div class="chart-y"><span>${max}</span><span>${Math.round(max * .75)}</span><span>${Math.round(max * .5)}</span><span>${Math.round(max * .25)}</span><span>0</span></div><svg style="--chart-color:${colors[colorIndex % colors.length]}" viewBox="0 0 ${chartWidth} 170" preserveAspectRatio="none"><path class="chart-area" d="${area}"/><path class="chart-line" d="${linePath}"/></svg><div class="${xAxisClass}">${labels.map(label => `<span>${label}</span>`).join('')}</div>`;
   }
   function renderStaffSelectors() {
     const options = store.state.role === 'supervisor' ? store.ranking : [{ userId: store.currentUser?.id, name: store.profile?.full_name || 'Saya' }];
@@ -235,7 +233,7 @@
     document.querySelectorAll('.page').forEach(element => element.classList.toggle('active', element.id === store.state.page));
     const meta = PAGE_META[store.state.page] || PAGE_META.dashboard;
     byId('pageTitle').textContent = meta[0];
-    byId('pageSubtitle').textContent = store.state.role === 'supervisor' && store.state.page === 'visits' ? 'Lihat dokumentasi kunjungan seluruh staff.' : meta[1];
+    byId('pageSubtitle').textContent = store.state.role === 'supervisor' && store.state.page === 'visits' ? 'Dokumentasi kunjungan seluruh staff' : meta[1];
     byId('profileName').textContent = store.profile?.full_name || store.currentUser?.email || 'Staff';
     byId('dashboardName').textContent = store.profile?.full_name || store.currentUser?.email || 'Staff';
     byId('dashboardRoleLabel').textContent = roleStatus().label;
@@ -259,7 +257,7 @@
         if (product.id !== 'cicil') return sum + Number(row.qty || 0);
         return sum + (Number(String(row.detail || '').match(/[0-9]+(?:[.][0-9]+)?/)?.[0]) || 0);
       }, 0);
-      return `<div class="closing-bar-row"><span>${product.name}</span><div><i style="width:${Math.min(100, total * 5)}%;background:${product.id === 'cicil' ? '#d9a21b' : '#0d9488'}"></i></div><b>${total}${product.id === 'cicil' ? ' gram' : ''}</b></div>`;
+      return `<div class="closing-bar-row"><span>${product.name}</span><div><i style="width:${Math.min(100, total * 5)}%;background:var(--accent)"></i></div><b>${total}${product.id === 'cicil' ? ' gram' : ''}</b></div>`;
     }).join('');
   }
   function renderTeamClosing() {
@@ -275,7 +273,7 @@
     byId('staffClosingSubtitle').textContent = `Rincian closing per produk · ${utils.formatMonth(store.state.month)}`;
     const summary = rows.filter(row => Number(row.total) > 0).map(row => ({ name: row.product, total: Number(row.total) }));
     const max = Math.max(1, ...summary.map(row => row.total));
-    byId('staffClosingRows').innerHTML = summary.map(row => `<div class="closing-bar-row"><span>${escape(row.name)}</span><div><i style="width:${row.total / max * 100}%;background:${row.name === 'Cicil Emas' ? '#d9a21b' : '#0d9488'}"></i></div><b>${row.total}${row.name === 'Cicil Emas' ? '&nbsp;gram' : ''}</b></div>`).join('') || '<p class="empty">Belum ada closing pada bulan ini.</p>';
+    byId('staffClosingRows').innerHTML = summary.map(row => `<div class="closing-bar-row"><span>${escape(row.name)}</span><div><i style="width:${row.total / max * 100}%;background:var(--accent)"></i></div><b>${row.total}${row.name === 'Cicil Emas' ? '&nbsp;gram' : ''}</b></div>`).join('') || '<p class="empty">Belum ada closing pada bulan ini.</p>';
     byId('staffClosingDetail').hidden = false;
   }
 

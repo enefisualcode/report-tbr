@@ -1,6 +1,7 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const utils = require('../js/core/core.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as utils from '../src/lib/utils.js';
+import { kpiRows, targetMultiplier } from '../src/lib/kpi.js';
 
 test('escapeHtml escapes unsafe markup', () => {
   assert.equal(utils.escapeHtml('<a href="x">Tom & Jerry</a>'), '&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&lt;/a&gt;');
@@ -32,4 +33,18 @@ test('history filter combines product and quantity filters', () => {
 test('productTotals sums quantities without changing records', () => {
   const products = [{ name: 'QRIS' }, { name: 'EDC' }];
   assert.deepEqual(utils.productTotals([{ product: 'QRIS', qty: 2 }, { product: 'QRIS', qty: 3 }, { product: 'EDC', qty: 1 }], products), [{ name: 'QRIS', total: 5 }, { name: 'EDC', total: 1 }]);
+});
+
+test('KPI targets scale by years in all-time view', () => {
+  const records = [{ rawDate: '2025-03-01' }, { rawDate: '2026-01-01' }];
+  assert.equal(targetMultiplier('month', records), 1);
+  assert.equal(targetMultiplier('all', records), 24);
+});
+
+test('kpiRows computes achievement per staff', () => {
+  const ranking = [{ userId: 'u1', name: 'Siti' }];
+  const records = [{ userId: 'u1', product: 'QRIS', activity: 'Registrasi baru', detail: 'Registrasi baru', qty: 5, rawDate: '2026-11-01' }];
+  const [row] = kpiRows(ranking, records, 'month');
+  assert.equal(row.actual, 5);
+  assert.equal(row.items.find(item => item.key === 'qris').actual, 5);
 });

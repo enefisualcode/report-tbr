@@ -4,68 +4,49 @@ Dashboard Vanilla JavaScript untuk pencatatan closing, dokumentasi kunjungan, ra
 
 ## Menjalankan aplikasi
 
-1. Isi `config.js` dengan Project URL dan publishable key Supabase. Jangan gunakan service-role key di frontend.
-2. Build source ke folder `dist`.
-3. Jalankan server statis lokal.
+Aplikasi dibangun dengan **React 19 + Vite**. Supabase tetap menjadi backend (autentikasi, PostgreSQL, RPC, RLS, Storage).
+
+1. Isi `src/config.js` dengan Project URL dan publishable key Supabase. Jangan gunakan service-role key di frontend.
+2. Install dependensi lalu jalankan server pengembangan:
 
 ```bash
-npm run build
-npm start
+npm install
+npm run dev        # http://localhost:5173 dengan hot reload
 ```
 
-Buka `http://127.0.0.1:4173`. Perintah `npm run dev` menjalankan server yang sama. Setiap perubahan source perlu diikuti `npm run build` karena server melayani isi `dist`.
-
-## Pemeriksaan
+Build produksi dan pratinjau:
 
 ```bash
-npm run check
-npm test
-npm run build
+npm run build      # hasil di dist/
+npm start          # pratinjau dist di http://127.0.0.1:4173
+npm test           # pengujian utilitas dan perhitungan KPI
 ```
-
-- `npm run check` memeriksa sintaks seluruh JavaScript dan memastikan aset lokal yang dirujuk `index.html` tersedia.
-- `npm test` menjalankan pengujian ringan untuk utilitas tanggal, normalisasi closing, filter riwayat, escape HTML, dan total produk.
-- `npm run build` membersihkan lalu menghasilkan ulang `dist` dari source yang terdaftar di `build.js`.
 
 ## Struktur source
 
 ```text
 report-tbr/
 ├── index.html
-├── styles.css
-├── config.js
-├── server.js
-├── build.js
-├── package.json
-├── assets/
-├── js/
-│   ├── main.js                    # bootstrap, routing, dan event controller
-│   ├── core/
-│   │   └── core.js                # konstanta, state, dan fungsi murni
-│   ├── services/
-│   │   └── services.js            # Supabase, storage, RPC, dan ekspor
-│   ├── views/
-│   │   └── views.js               # rendering halaman dan komponen
-│   └── pages/
-│       ├── admin.js               # perilaku panel Admin
-│       └── kpi-supervisor.js      # perhitungan dan tampilan KPI Supervisor
-├── scripts/
-│   └── check.js
-├── tests/
-│   └── core.test.js
-└── supabase/
-    └── migrations/
+├── vite.config.js
+├── public/assets/            # logo dan gambar statis
+├── src/
+│   ├── main.jsx              # entry point
+│   ├── App.jsx               # shell, auth gate, routing halaman
+│   ├── config.js             # URL dan publishable key Supabase
+│   ├── styles.css            # desain dasar
+│   ├── motion.css            # animasi dan interaksi (menghormati prefers-reduced-motion)
+│   ├── state/AppContext.jsx  # state global: sesi, data, periode, toast, aksi
+│   ├── lib/                  # utils murni, kpi, services Supabase
+│   ├── hooks/                # useCountUp, useElementWidth
+│   ├── components/           # Shell, AuthScreen, LineChart, Modal, Toast, dll.
+│   └── pages/                # Dashboard, Closing, Ranking, Visits, History, Supervisor, Admin
+├── tests/core.test.js
+└── supabase/migrations/
 ```
 
-Modul browser menggunakan satu namespace `window.TBR` untuk menghindari kumpulan variabel global terpisah. Urutan script di `index.html` penting: core, services, views, page modules, lalu main.
+`lib/utils.js` dan `lib/kpi.js` berisi fungsi murni; `lib/services.js` adalah satu-satunya tempat akses Supabase; `AppContext` menghubungkan sesi, data, dan aksi; `pages/` dan `components/` hanya menampilkan state dan memanggil aksi.
 
-## Batas tanggung jawab
-
-- `core.js`: katalog produk, metadata halaman, state aplikasi, pemformatan tanggal, normalisasi data, perhitungan periode, dan filter murni.
-- `services.js`: satu-satunya tempat akses Supabase, bucket Storage, RPC, serta pembuatan file Excel.
-- `views.js`: mengubah state menjadi DOM tanpa menjalankan query database.
-- `admin.js` dan `kpi-supervisor.js`: logika khusus halaman yang tidak membebani controller utama.
-- `main.js`: menghubungkan form, event, routing, session, services, dan views.
+Interaksi yang ditambahkan: transisi halaman, angka menghitung naik, progress bar yang tumbuh, grafik garis dengan tooltip saat hover, notifikasi toast, skeleton loading, modal beranimasi, dan efek hover/press pada kartu.
 
 ## Supabase
 
@@ -82,4 +63,4 @@ Autentikasi tetap memakai NIP yang dipetakan ke email internal untuk Supabase Au
 
 ## Build dan deployment
 
-`build.js` adalah manifest source deployment. Jika modul atau aset lokal baru ditambahkan ke `index.html`, tambahkan juga file tersebut ke manifest `assets` di `build.js`. Jangan mengedit `dist` secara manual.
+`npm run build` menghasilkan folder `dist` (tidak di-commit). Vercel memakai `vercel.json` (`npm run build`, output `dist`); GitHub Pages dibangun oleh workflow `.github/workflows/pages.yml`.

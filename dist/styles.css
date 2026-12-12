@@ -45,7 +45,15 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
 .role-badge{display:block;color:var(--ink);font-size:13px;font-weight:700}
 .main{min-width:0;flex:1;padding:32px 32px 72px;background:linear-gradient(180deg,#00998e 0,#37aa98 105px,#f2c75a 220px,var(--bg) 360px) no-repeat;background-size:100% 360px}
 .page{display:none}
-.page.active{display:block}
+.page.active{display:block;animation:page-in .38s var(--ease) both}
+.page.active>*{animation:page-rise .45s var(--ease) both}
+.page.active>*:nth-child(2){animation-delay:.05s}
+.page.active>*:nth-child(3){animation-delay:.1s}
+.page.active>*:nth-child(4){animation-delay:.15s}
+.page.active>*:nth-child(n+5){animation-delay:.2s}
+@keyframes page-in{from{opacity:0}to{opacity:1}}
+@keyframes page-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.nav button:active,.mobile-nav button:active{transform:scale(.96)}
 
 /* ---------- Topbar ---------- */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
@@ -478,6 +486,7 @@ td strong{font-weight:700}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *{transition-duration:.01ms!important}
+  .page.active,.page.active>*{animation:none!important}
 }
 input[type="file"]{padding:4px 8px;font-size:13px}
 input[type="file"]::file-selector-button{height:28px;margin-right:8px;padding:0 12px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface-2);color:var(--ink-2);font:inherit;font-size:12px;cursor:pointer}

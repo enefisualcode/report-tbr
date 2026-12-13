@@ -60,6 +60,17 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
 .page.active>*:nth-child(n+5){animation-delay:.2s}
 @keyframes page-in{from{opacity:0}to{opacity:1}}
 @keyframes page-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* Page switch via View Transitions: old page fades out, new page rises in. Fallback above for other browsers. */
+.has-view-transition .page.active,.has-view-transition .page.active>*{animation:none}
+@media(prefers-reduced-motion:no-preference){
+  .main{view-transition-name:page-main}
+  ::view-transition-group(page-main){animation:none}
+  ::view-transition-old(page-main){animation:page-leave .18s var(--ease) both}
+  ::view-transition-new(page-main){animation:page-enter .34s var(--ease) .12s both}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.24s}
+}
+@keyframes page-leave{to{opacity:0;transform:translateY(-6px)}}
+@keyframes page-enter{from{opacity:0;transform:translateY(12px)}}
 .nav button:active,.mobile-nav button:active{transform:scale(.97)}
 
 /* ---------- Topbar ---------- */
@@ -434,6 +445,34 @@ td strong{font-weight:700}
 .photo-lightbox-panel img{display:block;width:auto;height:auto;max-width:94vw;max-height:88vh;border-radius:var(--r-card);object-fit:contain}
 .photo-lightbox-close{position:absolute;z-index:2;top:-12px;right:-12px;width:36px;height:36px;border:0;border-radius:50%;background:#fff;color:var(--ink);font-size:22px;line-height:1}
 .zoomable-photo,.history-profile-photo img,.visit-image img,.avatar img{cursor:zoom-in}
+
+/* ---------- Closing saved celebration ---------- */
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.success-overlay{position:fixed;z-index:60;inset:0;display:grid;place-items:center;padding:24px;background:rgba(242,246,245,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);cursor:pointer;animation:success-fade .2s var(--ease) both}
+.success-overlay.is-leaving{animation:success-fade-out .22s var(--ease) both}
+.success-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:240px;max-width:calc(100vw - 48px);padding:32px 36px 28px;border:1px solid var(--line);border-radius:var(--r-hero);background:var(--surface);box-shadow:0 24px 60px rgba(11,47,44,.16);text-align:center;animation:success-pop .45s cubic-bezier(.34,1.56,.64,1) both}
+.success-card strong{margin-top:10px;color:var(--ink);font-size:22px;font-weight:800;letter-spacing:-.02em}
+.success-card span{color:var(--muted);font-size:14px;font-weight:600}
+.success-check{position:relative;z-index:1;width:88px;height:88px;overflow:visible}
+.success-check-fill{fill:var(--teal);transform-origin:40px 40px;animation:success-fill .3s var(--ease) .42s both}
+.success-check-ring{fill:none;stroke:var(--teal);stroke-width:5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:40px 40px;animation:success-draw .45s var(--ease) .08s forwards}
+.success-check-mark{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;animation:success-draw .32s var(--ease) .62s forwards}
+.success-burst{position:absolute;top:76px;left:50%;width:0;height:0}
+.success-burst i{position:absolute;top:-4px;left:-4px;width:8px;height:8px;border-radius:50%;background:var(--yellow);opacity:0;animation:success-burst .6s var(--ease) .66s both}
+.success-burst i:nth-child(even){width:6px;height:6px;top:-3px;left:-3px;background:var(--teal)}
+.success-burst i:nth-child(1){--a:0deg}.success-burst i:nth-child(2){--a:45deg}.success-burst i:nth-child(3){--a:90deg}.success-burst i:nth-child(4){--a:135deg}
+.success-burst i:nth-child(5){--a:180deg}.success-burst i:nth-child(6){--a:225deg}.success-burst i:nth-child(7){--a:270deg}.success-burst i:nth-child(8){--a:315deg}
+@keyframes success-fade{from{opacity:0}}
+@keyframes success-fade-out{to{opacity:0}}
+@keyframes success-pop{from{opacity:0;transform:scale(.82) translateY(8px)}}
+@keyframes success-draw{to{stroke-dashoffset:0}}
+@keyframes success-fill{from{opacity:0;transform:scale(.6)}}
+@keyframes success-burst{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-64px) scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  .success-overlay,.success-card,.success-check-fill{animation:none}
+  .success-check-ring,.success-check-mark{animation:none;stroke-dashoffset:0}
+  .success-burst{display:none}
+}
 
 /* ---------- Auth ---------- */
 .auth-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden auto;background:linear-gradient(135deg,#e8f4f1,#f8faf9)}

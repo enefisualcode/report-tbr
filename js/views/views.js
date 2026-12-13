@@ -327,5 +327,27 @@
     byId('staffClosingDetail').hidden = false;
   }
 
-  app.views = { byId, showMessage, roleStatus, allowedPage, render, renderProductForm, renderClosingMode, fillClosingForm, renderRanking, renderDistribution, renderChart, renderHistory, renderClosingSummary, renderTeamClosing, showStaffBreakdown, updatePeriodLabels };
+  let successTimer;
+  function hideClosingSuccess() {
+    const overlay = byId('closingSuccess');
+    clearTimeout(successTimer);
+    if (overlay.hidden || overlay.classList.contains('is-leaving')) return;
+    overlay.classList.add('is-leaving');
+    successTimer = setTimeout(() => { overlay.hidden = true; overlay.classList.remove('is-leaving'); }, 220);
+  }
+  function showClosingSuccess(title, detail) {
+    const overlay = byId('closingSuccess');
+    clearTimeout(successTimer);
+    byId('closingSuccessTitle').textContent = title;
+    byId('closingSuccessDetail').textContent = detail;
+    byId('closingSuccessAnnounce').textContent = `${title} ${detail}`;
+    overlay.hidden = true;
+    overlay.classList.remove('is-leaving');
+    void overlay.offsetWidth; // restart the CSS animations when saving twice in a row
+    overlay.hidden = false;
+    navigator.vibrate?.(30);
+    successTimer = setTimeout(hideClosingSuccess, 1800);
+  }
+
+  app.views = { showClosingSuccess, hideClosingSuccess, byId, showMessage, roleStatus, allowedPage, render, renderProductForm, renderClosingMode, fillClosingForm, renderRanking, renderDistribution, renderChart, renderHistory, renderClosingSummary, renderTeamClosing, showStaffBreakdown, updatePeriodLabels };
 })(window);

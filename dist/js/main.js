@@ -6,11 +6,27 @@
   const { store, utils, views, services } = app;
   const byId = views.byId;
 
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const supportsViewTransition = typeof document.startViewTransition === 'function';
+  document.documentElement.classList.toggle('has-view-transition', supportsViewTransition);
+  // Cross-fade between pages: the old page fades out while the new one rises in; sidebar and tab bar stay put.
+  function switchPage(update) {
+    if (!supportsViewTransition || reducedMotion.matches) return Promise.resolve(update());
+    return document.startViewTransition(update).updateCallbackDone;
+  }
   function navigate(page) {
-    store.state.page = views.allowedPage(page);
-    location.hash = store.state.page;
-    views.render();
-    scrollTo({ top: 0, behavior: 'smooth' });
+    const next = views.allowedPage(page);
+    if (next === store.state.page) {
+      views.render();
+      scrollTo({ top: 0, behavior: 'smooth' });
+      return Promise.resolve();
+    }
+    return switchPage(() => {
+      store.state.page = next;
+      location.hash = next;
+      views.render();
+      scrollTo({ top: 0, behavior: 'instant' });
+    });
   }
   async function loadMonth(month, initialLoad = false) {
     store.state.month = month;
@@ -125,7 +141,7 @@
       const product = PRODUCTS.find(item => item.name === data.product);
       if (!product) throw new Error('Produk closing tidak dikenali.');
       store.state.product = product.id;
-      navigate('closing');
+      await navigate('closing');
       views.fillClosingForm(data);
       byId('pageTitle').textContent = 'Edit Closing';
       byId('pageSubtitle').textContent = 'Perbarui data closing yang sudah tersimpan.';
@@ -323,6 +339,7 @@
         const edited = Boolean(store.editingClosingId);
         store.editingClosingId = null;
         views.showMessage(byId('closingMessage'), edited ? 'Closing berhasil diperbarui.' : 'Closing berhasil disimpan.');
+        views.showClosingSuccess(edited ? 'Closing diperbarui!' : 'Closing tersimpan!', `${product?.name || 'Closing'} · ${payload.quantity ?? 1} closing`);
         await loadMonth(store.state.month);
         if (edited) navigate('history');
       } catch (error) { views.showMessage(byId('closingMessage'), `Gagal menyimpan: ${error.message}`, true); }
@@ -370,14 +387,16 @@
       finally { byId('exportExcel').disabled = false; }
     });
     byId('visitDeleteCancel').addEventListener('click', () => closeModal('visitDeleteDialog'));
+    byId('closingSuccess').addEventListener('click', views.hideClosingSuccess);
     document.addEventListener('click', handleDocumentClick);
     document.addEventListener('input', handleDocumentInput);
     document.addEventListener('change', handleDocumentChange);
     document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') views.hideClosingSuccess();
       if (event.key === 'Escape') ['closingDetail', 'staffClosingDetail', 'teamClosingDetail', 'supervisorKpiDetail', 'photoLightbox', 'visitDeleteDialog'].forEach(closeModal);
       if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-open],[data-staff-detail],[data-kpi-product]')) event.target.click();
     });
-    window.addEventListener('hashchange', () => { const target = location.hash.slice(1); if (PAGE_META[target]) { store.state.page = views.allowedPage(target); views.render(); } });
+    window.addEventListener('hashchange', () => { const target = location.hash.slice(1); if (!PAGE_META[target]) return; const next = views.allowedPage(target); if (next === store.state.page) return; switchPage(() => { store.state.page = next; views.render(); scrollTo({ top: 0, behavior: 'instant' }); }); });
     let resizeFrame;
     window.addEventListener('resize', () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(() => { if (store.currentUser) { views.renderChart('staffChart', store.state.chartStaff); views.renderChart('supervisorStaffChart', store.state.chartStaff); } }); });
     document.addEventListener('error', event => { const image = event.target; if (!image.matches?.('.rank-avatar img')) return; const fallback = document.createElement('span'); fallback.textContent = image.dataset.fallback || 'S'; image.replaceWith(fallback); }, true);

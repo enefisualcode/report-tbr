@@ -29,7 +29,7 @@
     return base;
   }
   function renderNavigation() {
-    const markup = navItems().map(([id, icon, label]) => `<button class="${store.state.page === id ? 'active' : ''}" data-route="${id}"><span class="nav-icon">${icon}</span><span class="nav-label">${escape(label)}</span></button>`).join('');
+    const markup = navItems().map(([id, icon, label]) => `<button type="button" class="${store.state.page === id ? 'active' : ''}" data-route="${id}"${store.state.page === id ? ' aria-current="page"' : ''}><span class="nav-icon" aria-hidden="true">${icon}</span><span class="nav-label">${escape(label)}</span></button>`).join('');
     byId('desktopNav').innerHTML = markup;
     byId('mobileNav').innerHTML = markup;
     byId('mobileNav').classList.toggle('supervisor-nav', store.state.role === 'supervisor');
@@ -63,7 +63,7 @@
     image.onerror = showFallback;
     image.onload = () => { image.hidden = false; fallback.hidden = true; };
     image.src = profile.avatarUrl;
-    header.innerHTML = `<img class="zoomable-photo" src="${profile.avatarUrl}" alt="Foto profil ${escape(name)}">`;
+    header.innerHTML = `<img src="${profile.avatarUrl}" alt="">`;
     header.querySelector('img').onerror = () => { header.textContent = firstLetter; };
   }
   function renderProductForm() {
@@ -130,6 +130,42 @@
     const [start, end] = utils.rankingPeriodBounds(store.state.month, store.state.rankingPeriod);
     return normalizedRanking().map(row => ({ ...row, total: store.records.filter(record => record.userId === row.userId && record.rawDate >= start && record.rawDate <= end).reduce((sum, record) => sum + Number(record.qty || 0), 0) })).sort((a, b) => b.total - a.total || String(a.name).localeCompare(String(b.name)));
   }
+  function titleCase(value) {
+    return String(value || '').toLowerCase().split(/(\s+)/).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('');
+  }
+  function dashboardTopRow(row, index, max) {
+    const name = titleCase(row.name || 'Staff');
+    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part.charAt(0)).join('') || 'S';
+    const avatar = row.avatarUrl ? `<img src="${row.avatarUrl}" data-fallback="${escape(initials)}" alt="" loading="lazy" decoding="async">` : `<span>${escape(initials)}</span>`;
+    const staffId = row.userId || store.currentUser?.id || '';
+    return `<div class="list-row top-row staff-detail-trigger${index === 0 ? ' is-first' : ''}" data-staff-detail="${escape(staffId)}" role="button" tabindex="0" aria-label="Lihat detail closing ${escape(name)}"><span class="rank-pos">${index + 1}</span><div class="rank-avatar" aria-hidden="true">${avatar}</div><div class="list-body"><strong>${escape(name)}</strong><div class="progress" aria-hidden="true"><span style="width:${max ? row.total / max * 100 : 0}%"></span></div></div><span class="top-total"><b>${row.total}</b> closing</span></div>`;
+  }
+  function renderDailyBars(target, staffId) {
+    const daily = new Map();
+    store.records.filter(row => row.userId === staffId).forEach(row => daily.set(row.rawDate, (daily.get(row.rawDate) || 0) + Number(row.qty || 0)));
+    const chartRows = [...daily.entries()].sort(([left], [right]) => left.localeCompare(right));
+    const total = chartRows.reduce((sum, [, value]) => sum + value, 0);
+    const totalLabel = byId('dailyChartTotal');
+    if (totalLabel) totalLabel.textContent = total;
+    if (!chartRows.length) {
+      target.innerHTML = '<p class="empty chart-empty">Belum ada data closing pada periode ini.</p>';
+      return;
+    }
+    const peak = Math.max(...chartRows.map(([, value]) => value));
+    const rawStep = Math.max(1, peak / 3);
+    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+    const step = [1, 2, 5, 10].map(factor => factor * magnitude).find(value => value >= rawStep);
+    const top = Math.max(step, Math.ceil(peak / step) * step);
+    const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, index) => top - index * step);
+    const grid = ticks.map(tick => `<span style="bottom:${tick / top * 100}%"><i>${tick}</i></span>`).join('');
+    const bars = chartRows.map(([date, value]) => {
+      const [, month, day] = date.split('-');
+      const lead = value === peak;
+      return `<div class="bar-col${lead ? ' is-lead' : ''}"><div class="bar-slot"><div class="bar" style="height:${value / top * 100}%"><b>${value}</b></div></div><small>${day}/${month}</small></div>`;
+    }).join('');
+    target.setAttribute('aria-label', `Grafik batang closing harian: ${chartRows.map(([date, value]) => `${date.slice(8)}/${date.slice(5, 7)} ${value}`).join(', ')}`);
+    target.innerHTML = `<div class="bar-grid" aria-hidden="true">${grid}</div><div class="bar-scroll"><div class="bar-cols${chartRows.length > 12 ? ' is-dense' : ''}">${bars}</div></div>`;
+  }
   function renderRanking() {
     const rows = currentRankingRows();
     const max = rows[0]?.total || 1;
@@ -152,8 +188,12 @@
     const total = rows.reduce((sum, row) => sum + row.total, 0);
     const reporterIds = new Set(store.records.filter(row => row.rawDate === utils.isoToday()).map(row => row.userId));
     const reporterNames = [...reporterIds].map(userId => store.ranking.find(row => row.userId === userId)?.name).filter(Boolean);
-    byId('recentList').innerHTML = store.records.slice(0, 4).map(row => `<div class="list-row"><span class="list-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><div class="list-body"><strong>${escape(row.product)}</strong><small>${escape(row.detail)} · ${escape(row.date)}</small></div><span class="list-qty">+${row.qty}</span></div>`).join('') || '<p class="empty">Belum ada aktivitas.</p>';
-    byId('topList').innerHTML = rows.slice(0, 3).map((row, index) => rankingRow(row, index, max)).join('');
+    byId('recentList').innerHTML = store.records.slice(0, 4).map(row => `<div class="list-row activity-row"><span class="list-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span><div class="list-body"><strong>${escape(row.product)}</strong><small>${[row.detail, row.date].filter(Boolean).map(escape).join(' · ')}</small></div><span class="list-qty">+${row.qty}</span></div>`).join('') || '<p class="empty">Belum ada aktivitas pada periode ini.</p>';
+    byId('topList').innerHTML = rows.slice(0, 3).map((row, index) => dashboardTopRow(row, index, max)).join('') || '<p class="empty">Belum ada data ranking pada periode ini.</p>';
+    const myIndex = rows.findIndex(row => row.isMe);
+    const myRankRow = byId('myRankRow');
+    myRankRow.hidden = myIndex < 0;
+    if (myIndex >= 0) myRankRow.innerHTML = `<strong>#${myIndex + 1}</strong><span>${escape(titleCase(rows[myIndex].name))} · Anda</span><b>${rows[myIndex].total} closing</b>`;
     byId('supervisorTop').innerHTML = rows.slice(0, 4).map((row, index) => rankingRow(row, index, max)).join('');
     byId('heroTotal').textContent = store.records.filter(row => row.userId === store.currentUser?.id).reduce((sum, row) => sum + row.qty, 0);
     byId('heroRank').textContent = `#${Math.max(1, rows.findIndex(row => row.isMe) + 1)}`;
@@ -197,6 +237,7 @@
       return;
     }
     target.classList.remove('all-staff-charts');
+    if (targetId === 'staffChart') return renderDailyBars(target, staffId);
     const daily = new Map();
     store.records.filter(row => row.userId === staffId).forEach(row => daily.set(row.rawDate, (daily.get(row.rawDate) || 0) + Number(row.qty || 0)));
     const chartRows = [...daily.entries()].sort(([left], [right]) => left.localeCompare(right));
@@ -227,6 +268,15 @@
     byId('monthFilter').value = store.state.month;
     byId('monthFilter').hidden = allTime;
     document.querySelectorAll('[data-current-month]').forEach(element => { element.textContent = allTime ? 'All time' : utils.formatMonth(store.state.month); });
+    document.querySelectorAll('[data-period-scope]').forEach(button => {
+      const active = button.dataset.periodScope === (allTime ? 'all' : 'month');
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const shortMonth = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(new Date(`${store.state.month}-01T12:00:00`));
+    byId('monthPillText').textContent = shortMonth;
+    const caption = allTime ? 'Performa pribadi sepanjang waktu' : store.state.month === utils.currentMonth() ? 'Performa pribadi bulan ini' : `Performa pribadi ${utils.formatMonth(store.state.month)}`;
+    byId('heroCaption').textContent = caption;
   }
   function render() {
     document.body.classList.toggle('supervisor-mode', store.state.role === 'supervisor');

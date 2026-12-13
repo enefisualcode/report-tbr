@@ -288,6 +288,23 @@
       } finally { store.registrationInProgress = false; button.disabled = false; }
     });
     byId('logoutButton').addEventListener('click', () => app.client?.auth.signOut());
+    // Mobile-only UI: segmented period control mirrors the existing #periodScope select, avatar toggles the profile menu.
+    document.querySelectorAll('[data-period-scope]').forEach(button => button.addEventListener('click', () => {
+      const select = byId('periodScope');
+      if (select.disabled || select.value === button.dataset.periodScope) return;
+      select.value = button.dataset.periodScope;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
+    byId('monthFilter').addEventListener('click', event => { try { event.target.showPicker?.(); } catch { /* picker not available */ } });
+    const compactHeader = matchMedia('(max-width: 899px)');
+    const avatarButton = byId('avatarButton');
+    const setProfileMenu = open => { avatarButton.closest('.profile').classList.toggle('open', open); avatarButton.setAttribute('aria-expanded', String(open)); };
+    const syncAvatarButton = () => { avatarButton.tabIndex = compactHeader.matches ? 0 : -1; if (!compactHeader.matches) setProfileMenu(false); };
+    compactHeader.addEventListener('change', syncAvatarButton);
+    syncAvatarButton();
+    avatarButton.addEventListener('click', () => { if (compactHeader.matches) setProfileMenu(avatarButton.getAttribute('aria-expanded') !== 'true'); });
+    document.addEventListener('click', event => { if (!event.target.closest('.profile')) setProfileMenu(false); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && avatarButton.getAttribute('aria-expanded') === 'true') { setProfileMenu(false); avatarButton.focus(); } });
     byId('productSelect').addEventListener('change', event => { store.state.product = event.target.value; views.renderProductForm(); });
     byId('staffChartSelect').addEventListener('change', event => { store.state.chartStaff = event.target.value; views.renderChart('staffChart', store.state.chartStaff); views.renderChart('supervisorStaffChart', store.state.chartStaff); views.renderDistribution(); byId('supervisorStaffSelect').value = store.state.chartStaff; });
     byId('supervisorStaffSelect').addEventListener('change', event => { store.state.chartStaff = event.target.value; views.renderChart('staffChart', store.state.chartStaff); views.renderChart('supervisorStaffChart', store.state.chartStaff); views.renderDistribution(); byId('staffChartSelect').value = store.state.chartStaff; });

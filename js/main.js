@@ -6,12 +6,12 @@
   const { store, utils, views, services } = app;
   const byId = views.byId;
 
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const supportsViewTransition = typeof document.startViewTransition === 'function';
   document.documentElement.classList.toggle('has-view-transition', supportsViewTransition);
   // Cross-fade between pages: the old page fades out while the new one rises in; sidebar and tab bar stay put.
+  // With reduced motion the CSS keeps only the fade (no movement).
   function switchPage(update) {
-    if (!supportsViewTransition || reducedMotion.matches) return Promise.resolve(update());
+    if (!supportsViewTransition) return Promise.resolve(update());
     return document.startViewTransition(update).updateCallbackDone;
   }
   function navigate(page) {

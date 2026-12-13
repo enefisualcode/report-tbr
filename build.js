@@ -15,6 +15,8 @@ const assets = [
   'js/main.js',
   'assets/bsi-mark.png'
   ,'assets/calendar-check.png'
+  ,'assets/favicon-32.png'
+  ,'assets/favicon-64.png'
 ];
 
 fs.rmSync(dist, { recursive: true, force: true });

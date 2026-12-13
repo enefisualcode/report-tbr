@@ -62,15 +62,24 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
 @keyframes page-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 /* Page switch via View Transitions: old page fades out, new page rises in. Fallback above for other browsers. */
 .has-view-transition .page.active,.has-view-transition .page.active>*{animation:none}
-@media(prefers-reduced-motion:no-preference){
-  .main{view-transition-name:page-main}
-  ::view-transition-group(page-main){animation:none}
-  ::view-transition-old(page-main){animation:page-leave .18s var(--ease) both}
-  ::view-transition-new(page-main){animation:page-enter .34s var(--ease) .12s both}
-  ::view-transition-old(root),::view-transition-new(root){animation-duration:.24s}
-}
+.main{view-transition-name:page-main}
+::view-transition-group(page-main){animation:none}
+::view-transition-old(page-main){animation:page-leave .18s var(--ease) both}
+::view-transition-new(page-main){animation:page-enter .34s var(--ease) .12s both}
+/* Sidebar, tab bar and the rest of the shell switch instantly; only the page content animates. */
+::view-transition-old(root){animation:none;opacity:0}
+::view-transition-new(root){animation:none}
+/* The tab bar gets its own layer above the page content so the old page never shows through it. */
+::view-transition-group(tab-bar),::view-transition-new(tab-bar){animation:none}
+::view-transition-old(tab-bar){animation:none;opacity:0}
 @keyframes page-leave{to{opacity:0;transform:translateY(-6px)}}
 @keyframes page-enter{from{opacity:0;transform:translateY(12px)}}
+@keyframes page-fade-out{to{opacity:0}}
+@keyframes page-fade-in{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-old(page-main){animation-name:page-fade-out}
+  ::view-transition-new(page-main){animation-name:page-fade-in}
+}
 .nav button:active,.mobile-nav button:active{transform:scale(.97)}
 
 /* ---------- Topbar ---------- */
@@ -469,8 +478,9 @@ td strong{font-weight:700}
 @keyframes success-fill{from{opacity:0;transform:scale(.6)}}
 @keyframes success-burst{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-64px) scale(1)}}
 @media(prefers-reduced-motion:reduce){
-  .success-overlay,.success-card,.success-check-fill{animation:none}
-  .success-check-ring,.success-check-mark{animation:none;stroke-dashoffset:0}
+  /* Keep the fade and the drawn check (no movement); drop the pop and the burst. */
+  .success-card{animation-name:success-fade}
+  .success-check-fill{animation-name:success-fade}
   .success-burst{display:none}
 }
 
@@ -590,7 +600,7 @@ td strong{font-weight:700}
   .activity-row .list-qty{margin-top:8px}
 
   /* Tab bar */
-  .mobile-nav{position:fixed;z-index:20;right:0;bottom:0;left:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
+  .mobile-nav{view-transition-name:tab-bar;position:fixed;z-index:20;right:0;bottom:0;left:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
   .mobile-nav.supervisor-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
   .mobile-nav:has(button:only-child){grid-template-columns:1fr}
   .mobile-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:56px;padding:4px 0;border:0;border-radius:var(--r-control);background:transparent;color:var(--muted);transition:color var(--t-fast) var(--ease)}
